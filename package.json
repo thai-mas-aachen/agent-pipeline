@@ -1,0 +1,21 @@
+{
+  "name": "agent-pipeline",
+  "version": "0.1.0",
+  "description": "Agentic pipeline for Claude Code on GitHub: one Issue carries the work through six roles and two human gates.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "agent-pipeline": "bin/agent-pipeline.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "template/"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
