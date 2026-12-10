@@ -125,11 +125,13 @@ export function createWorld(t) {
 
   const bins = {};
   const realGit = findOnPath('git');
-  for (const [name, tools] of Object.entries({ all: ['node', 'git'], noGit: ['node'] })) {
+  for (const [name, tools] of Object.entries({ all: ['node', 'git'], noGit: ['node'], withGh: ['node', 'git', 'gh'] })) {
     const dir = join(root, `bin-${name}`);
     mkdirSync(dir);
     symlinkSync(process.execPath, join(dir, 'node'));
     if (tools.includes('git')) symlinkSync(realGit, join(dir, 'git'));
+    // A stand-in that fails if run: the installer may only look for gh.
+    if (tools.includes('gh')) writeFileSync(join(dir, 'gh'), '#!/bin/sh\nexit 99\n', { mode: 0o755 });
     bins[name] = dir;
   }
 
@@ -205,7 +207,7 @@ export function createWorld(t) {
       return dir;
     },
     snap: (dir) => snapshot(dir, world),
-    // Runs the installer in `cwd` with the given menu rules; bin: 'all' | 'noGit'.
+    // Runs the installer in `cwd` with the given menu rules; bin: 'all' | 'noGit' | 'withGh'.
     run(cwd, menuRules = [], { bin = 'all', args = [] } = {}) {
       writeFileSync(rulesFile, JSON.stringify(menuRules));
       const entry = join(pkg, 'bin', 'agent-pipeline.mjs');

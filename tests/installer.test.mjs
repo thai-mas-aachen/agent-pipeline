@@ -64,6 +64,41 @@ test('setup with GitHub Issues and pull requests stores owner and repository fro
   }
 });
 
+test('setup with ticket files and own branch prints next steps without the GitHub CLI', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-steps-files');
+  const result = world.run(dir, setupRules());
+  assert.equal(result.status, 0, result.out);
+  const steps = result.out.slice(result.out.indexOf('Next steps:'));
+  assert.match(steps, /1\. Commit \.claude\/ and CLAUDE\.md and bring them onto main on origin/);
+  assert.match(steps, /ticket worktrees start from origin\/main/);
+  assert.match(steps, /\/agentic-pipeline new <one sentence>/);
+  assert.match(steps, /Gate 1: change "Phase: ready" to "Phase: implementing" in the ticket file and commit it\./);
+  assert.match(steps, /Gate 2: merge the ticket branch, then set "Phase: done" in the ticket file\./);
+  assert.doesNotMatch(steps, /gh /);
+});
+
+test('setup with GitHub tells how to install gh when it is not on PATH', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-steps-nogh', { origin: GITHUB_HTTPS });
+  const result = world.run(dir, setupRules({ tickets: 'github', mode: 'pr' }));
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /gh not found on PATH; the pipeline needs it for GitHub Issues and pull requests\./);
+  assert.match(result.out, /brew install gh\), then sign in: gh auth login/);
+  assert.match(result.out, /Gate 1: add the label gate1:approved to the Issue\./);
+  assert.match(result.out, /Gate 2: merge the pull request \(it closes the Issue\)\./);
+});
+
+test('setup with gh on PATH points to gh auth status and never runs gh', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-steps-gh', { origin: GITHUB_HTTPS });
+  const result = world.run(dir, setupRules({ tickets: 'files', mode: 'pr' }), { bin: 'withGh' });
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /check that gh is signed in with an account that may write to acme\/shop:/);
+  assert.match(result.out, /gh auth status \(if not signed in: gh auth login\)/);
+  assert.doesNotMatch(result.out, /not found/);
+});
+
 test('the action can be given as an argument and the base branch defaults to origin HEAD first', (t) => {
   const world = createWorld(t);
   const dir = world.project('p-arg', { origin: GITHUB_HTTPS, branches: ['develop'], head: 'develop' });

@@ -8,7 +8,21 @@ disable-model-invocation: true
 
 You are the orchestrator: the only interface between the human and the roles. You start each role as a fresh agent with an empty context, one after the other unless a step says "in parallel", and you decide what happens with findings.
 
-Read `.claude/skills/agentic-pipeline/process.md` first; its rules bind you and every role. Then read the project settings (`.claude/agentic-pipeline.json`, process file) and the board file of its ticket system.
+Read `.claude/skills/agentic-pipeline/process.md` first; its rules bind you and every role. Then read the project settings (`.claude/agentic-pipeline.json`, process file) and the board file of its ticket system. If the project settings hold `github`, run the GitHub check below before anything else of the command.
+
+## GitHub check
+
+Read only; it changes nothing. `<owner>/<repo>` comes from `github` in the project settings, written literally:
+
+```sh
+gh repo view <owner>/<repo> --json viewerPermission --jq .viewerPermission
+```
+
+- `ADMIN`, `MAINTAIN` or `WRITE` → go on.
+- Any other value (`TRIAGE`, `READ`, empty) → stop: the `gh` login lacks write access to `<owner>/<repo>`, which the pipeline needs for labels, Issues and pushes. Tell the human.
+- `gh` not found → stop: tell the human to install the GitHub CLI (https://cli.github.com/, on macOS `brew install gh`) and sign in with `gh auth login`.
+- Not signed in, or an authentication error → stop: tell the human to sign in themselves with `gh auth login` – in Claude Code as `! gh auth login` – and to check it with `gh auth status`. You never sign in or run `gh auth` yourself (process file, "Data and systems").
+- Repository not found → stop: the `gh` login has no access to `<owner>/<repo>`, or `origin` moved since the setup. Tell the human.
 
 ## Files
 
