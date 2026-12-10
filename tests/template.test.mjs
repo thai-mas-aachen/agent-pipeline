@@ -40,7 +40,16 @@ test('every file the template names under templates/ or roles/ exists', () => {
 test('every gh command names the repository literally', () => {
   const gh = commandLines.filter(({ line }) => line.startsWith('gh '));
   assert.ok(gh.length >= 10, 'the board files hold the gh commands');
-  for (const { rel, line } of gh) assert.match(line, /--repo <owner>\/<repo>(\s|$)/, `${rel}: ${line}`);
+  for (const { rel, line } of gh) {
+    assert.match(line, /--repo <owner>\/<repo>(\s|$)|^gh repo view <owner>\/<repo>(\s|$)/, `${rel}: ${line}`);
+  }
+});
+
+test('the orchestrator checks the gh login read-only and leaves signing in to the human', () => {
+  const skill = read(`${SKILL_DIR}/SKILL.md`);
+  assert.match(skill, /If the project settings hold `github`, run the GitHub check below before anything else/);
+  assert.ok(skill.includes('gh repo view <owner>/<repo> --json viewerPermission --jq .viewerPermission'));
+  assert.match(skill, /You never sign in or run `gh auth` yourself/);
 });
 
 test('no command merges, approves, bypasses or forces', () => {

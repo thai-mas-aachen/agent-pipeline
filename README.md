@@ -8,7 +8,7 @@ It is the GitHub counterpart of the Azure DevOps template `AgenticPipeline`: sam
 
 - Node.js 18 or later (no npm packages needed)
 - git
-- For GitHub Issues or pull-request mode: the [GitHub CLI](https://cli.github.com/) `gh`, signed in with your own account (`gh auth status`). The installer itself never calls `gh`.
+- For GitHub Issues or pull-request mode: the [GitHub CLI](https://cli.github.com/) `gh`, signed in with your own account (`gh auth status`) that may write to the repository. The installer itself never runs `gh`: it only looks for it on `PATH` and says how to install it or check the sign-in.
 - A `github.com` `origin` for GitHub Issues or pull-request mode
 
 ## Installation
@@ -36,6 +36,8 @@ npx github:thai-mas-aachen/agent-pipeline#v0.1.0 setup
   - `.claude/agents/pipeline-critic.md`, `pipeline-security-reviewer.md` – read-only agent types
   - `.claude/agentic-pipeline.json` – manifest: template version, a hash per vendored file, your answers
   - a marked block in `CLAUDE.md` (created if missing); the rest of `CLAUDE.md` stays unchanged
+
+  Afterwards it prints the next steps for the chosen answers: commit the files and bring them onto the base branch on `origin` (ticket worktrees start from there), install or sign in to `gh` where needed, the `/agentic-pipeline` commands, and how gate 1 and gate 2 work.
 - **update** – brings a set-up project to the installer's version (see below).
 - **status** – shows "not set up", or installed and current version plus the vendored paths changed locally. Changes nothing.
 
@@ -48,6 +50,8 @@ In Claude Code, inside a set-up project:
 - `/agentic-pipeline new <one sentence>` – creates a ticket: an Issue with the label `pipeline:idea`, assigned to you; or a ticket branch `<initials>/<nr>-<short-name>` holding `tickets/<nr>-<short-name>.md`
 - `/agentic-pipeline status` – lists the open tickets with phase and next step, read only
 - `/agentic-pipeline <nr>` – runs the ticket up to the next gate
+
+With GitHub Issues or pull-request mode every command first checks, read only, that `gh` is installed, signed in and may write to the repository (`gh repo view <owner>/<repo> --json viewerPermission`). If not, it stops and says what to do; signing in (`! gh auth login` in Claude Code) is always left to you.
 
 ### Phases on GitHub Issues
 
