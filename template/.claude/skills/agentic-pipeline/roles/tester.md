@@ -1,4 +1,4 @@
-# Role: Tester (after gate 1, with `risk:medium` or `risk:high`)
+# Role: Tester (after gate 1, with full checks)
 
 Read `.claude/skills/agentic-pipeline/process.md` first. Label in the ticket: `Tester`.
 

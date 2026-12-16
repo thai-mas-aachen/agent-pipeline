@@ -8,6 +8,8 @@ import {
 } from './helpers.mjs';
 
 const GITHUB_HTTPS = 'https://github.com/acme/shop.git';
+// A template version above every real one, for update tests.
+const NEXT_VERSION = '90.0.0';
 
 test('setup with ticket files and own-branch mode writes the template, manifest and CLAUDE.md block, commits nothing', (t) => {
   const world = createWorld(t);
@@ -22,9 +24,10 @@ test('setup with ticket files and own-branch mode writes the template, manifest 
   for (const rel of [...ROLE_FILES, ...ADAPTERS, `${SKILL_DIR}/SKILL.md`]) assert.ok(world.templateFiles().includes(rel), rel);
 
   const manifest = readManifest(dir);
-  assert.deepEqual(Object.keys(manifest).sort(), ['baseBranch', 'changeMode', 'paths', 'templateVersion', 'ticketSystem']);
+  assert.deepEqual(Object.keys(manifest).sort(), ['baseBranch', 'changeMode', 'paths', 'profile', 'templateVersion', 'ticketSystem']);
   assert.equal(manifest.ticketSystem, 'files');
   assert.equal(manifest.changeMode, 'own-branch');
+  assert.equal(manifest.profile, 'standard');
   assert.equal(manifest.baseBranch, 'main');
   assert.equal(manifest.templateVersion, world.version());
   assert.deepEqual(Object.keys(manifest.paths).sort(), world.templateFiles());
@@ -35,6 +38,7 @@ test('setup with ticket files and own-branch mode writes the template, manifest 
   assert.equal(parts.before, '# Project\n\nProject rules.\n\n');
   assert.match(parts.block, /ticket files/);
   assert.match(parts.block, /own branch/);
+  assert.match(parts.block, /Profile: `standard`/);
   assert.equal(world.git(dir, 'rev-parse', 'HEAD'), head, 'nothing committed');
 });
 
@@ -62,6 +66,119 @@ test('setup with GitHub Issues and pull requests stores owner and repository fro
       assert.match(block, /pull request into `acme\/shop`/);
     });
   }
+});
+
+test('setup stores the chosen profile in the manifest and the CLAUDE.md block', async (t) => {
+  for (const profile of ['quick', 'thorough']) {
+    await t.test(profile, (tt) => {
+      const world = createWorld(tt);
+      const dir = world.project('p-profile');
+      const result = world.run(dir, setupRules({ profile }));
+      assert.equal(result.status, 0, result.out);
+      const menu = result.calls.find((call) => call.lines.some((line) => /^thorough/.test(line)));
+      assert.deepEqual(menu.lines.map((line) => line.split(' ')[0]), ['quick', 'standard', 'thorough']);
+      assert.equal(readManifest(dir).profile, profile);
+      assert.match(splitBlock(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).block, new RegExp(`Profile: \`${profile}\``));
+    });
+  }
+});
+
+test('update adds the profile standard to a manifest without one and keeps a set profile', async (t) => {
+  await t.test('without profile', (tt) => {
+    const world = createWorld(tt);
+    const dir = world.project('p-old');
+    world.setupAndCommit(dir);
+    const json = readManifest(dir);
+    delete json.profile;
+    writeManifest(dir, json);
+    world.commitAll(dir, 'manifest before profiles');
+    let result = world.run(dir, [], { args: ['status'] });
+    assert.equal(result.status, 0, result.out);
+    assert.match(result.out, /profile: standard/);
+    result = world.run(dir, [], { args: ['update'] });
+    assert.equal(result.status, 0, result.out);
+    assert.match(result.out, /Profile: standard \(new setting/);
+    assert.equal(readManifest(dir).profile, 'standard');
+    assert.match(splitBlock(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).block, /Profile: `standard`/);
+  });
+  await t.test('with profile', (tt) => {
+    const world = createWorld(tt);
+    const dir = world.project('p-quick');
+    world.setupAndCommit(dir, { profile: 'quick' });
+    const result = world.run(dir, [], { args: ['update'] });
+    assert.equal(result.status, 0, result.out);
+    assert.doesNotMatch(result.out, /new setting/);
+    assert.equal(readManifest(dir).profile, 'quick');
+  });
+});
+
+test('setup again offers the current answers first, writes the new ones and lists what changed', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-again', { branches: ['develop'] });
+  world.setupAndCommit(dir);
+  const result = world.run(dir, setupRules({ profile: 'quick' }));
+  assert.equal(result.status, 0, result.out);
+  for (const first of ['ticket files', 'own branch', 'standard', 'main']) {
+    const menu = result.calls.find((call) => call.lines.some((line) => line.startsWith(first)));
+    assert.ok(menu.lines[0].startsWith(first) && menu.lines[0].endsWith('[current]'), `${first}: ${menu.lines}`);
+    assert.equal(menu.lines.filter((line) => line.endsWith('[current]')).length, 1);
+  }
+  assert.match(result.out, /Set up again with version/);
+  assert.match(result.out, /Changed answers:\n {4}profile: standard -> quick\n/);
+  assert.doesNotMatch(result.out, /Warning|Next steps/);
+  const manifest = readManifest(dir);
+  assert.equal(manifest.profile, 'quick');
+  assert.equal(manifest.ticketSystem, 'files');
+  assert.deepEqual(Object.keys(manifest.paths).sort(), world.templateFiles());
+  assert.match(splitBlock(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).block, /Profile: `quick`/);
+
+  world.commitAll(dir, 'quick');
+  const same = world.run(dir, setupRules({ profile: 'quick' }));
+  assert.equal(same.status, 0, same.out);
+  assert.match(same.out, /Answers unchanged\./);
+});
+
+test('setup again warns when the ticket system or the change mode changes', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-switch', { origin: GITHUB_HTTPS });
+  world.setupAndCommit(dir, { tickets: 'github', mode: 'pr' });
+  const result = world.run(dir, setupRules({ tickets: 'files', mode: 'own' }));
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /ticketSystem: github-issues -> files/);
+  assert.match(result.out, /Warning: open tickets in github-issues are not moved/);
+  assert.match(result.out, /Warning: tickets already at gate 2 keep their handover/);
+  assert.match(result.out, /Next steps:/);
+  const manifest = readManifest(dir);
+  assert.equal(manifest.ticketSystem, 'files');
+  assert.equal(manifest.github, undefined);
+});
+
+test('setup again refuses uncommitted manifest changes and a newer installed version, writing nothing', async (t) => {
+  await t.test('uncommitted manifest', (tt) => {
+    const world = createWorld(tt);
+    const dir = world.project('p-dirty');
+    world.setupAndCommit(dir);
+    const json = readManifest(dir);
+    json.profile = 'thorough';
+    writeManifest(dir, json);
+    const before = world.snap(dir);
+    assertRefused(assert, world.run(dir, setupRules()), 'Uncommitted changes', MANIFEST);
+    assert.deepEqual(world.snap(dir), before);
+  });
+  await t.test('newer installed version', (tt) => {
+    const world = createWorld(tt);
+    const dir = world.project('p-newer');
+    world.setupAndCommit(dir);
+    const json = readManifest(dir);
+    json.templateVersion = '99.0.0';
+    writeManifest(dir, json);
+    world.commitAll(dir, 'newer');
+    const before = world.snap(dir);
+    const result = world.run(dir, setupRules());
+    assertRefused(assert, result, 'newer than this installer');
+    assert.equal(result.calls.length, 1, 'refused before the first answer menu');
+    assert.deepEqual(world.snap(dir), before);
+  });
 });
 
 test('setup with ticket files and own branch prints next steps without the GitHub CLI', (t) => {
@@ -102,7 +219,7 @@ test('setup with gh on PATH points to gh auth status and never runs gh', (t) => 
 test('the action can be given as an argument and the base branch defaults to origin HEAD first', (t) => {
   const world = createWorld(t);
   const dir = world.project('p-arg', { origin: GITHUB_HTTPS, branches: ['develop'], head: 'develop' });
-  const result = world.run(dir, [rules.ticketSystem('github'), rules.mode('own'), rules.base('develop')], { args: ['setup'] });
+  const result = world.run(dir, [rules.ticketSystem('github'), rules.mode('own'), rules.profile('standard'), rules.base('develop')], { args: ['setup'] });
   assert.equal(result.status, 0, result.out);
   assert.ok(!result.calls.some((call) => call.lines.some((line) => /set up/i.test(line))), 'no action menu');
   const baseMenu = result.calls.find((call) => call.lines.includes('main'));
@@ -151,7 +268,7 @@ test('update overwrites local edits, deletes dropped paths and lists exactly the
   world.commitAll(dir, 'local edits');
 
   world.changeTemplate({
-    version: '0.2.0',
+    version: NEXT_VERSION,
     write: { [`${SKILL_DIR}/templates/new.md`]: 'new\n', [`${SKILL_DIR}/SKILL.md`]: 'changed skill\n' },
     remove: [dropped, droppedEdited],
   });
@@ -165,7 +282,7 @@ test('update overwrites local edits, deletes dropped paths and lists exactly the
   assert.throws(() => readFileSync(join(dir, droppedEdited)));
 
   const manifest = readManifest(dir);
-  assert.equal(manifest.templateVersion, '0.2.0');
+  assert.equal(manifest.templateVersion, NEXT_VERSION);
   assert.deepEqual(Object.keys(manifest.paths).sort(), world.templateFiles());
   assert.equal(manifest.ticketSystem, 'files', 'answers stay');
 
@@ -201,6 +318,7 @@ test('update refuses an unsafe or unreadable manifest and leaves every file alon
     'dollar in the owner': (json) => { json.ticketSystem = 'github-issues'; json.github = { owner: '$x', repo: 'b' }; },
     'github-issues without github': (json) => { json.ticketSystem = 'github-issues'; },
     'version not semver': (json) => { json.templateVersion = 'abc'; },
+    'unknown profile': (json) => { json.profile = 'lazy'; },
     'path outside the pipeline': (json) => { json.paths['src/app.js'] = 'sha256:00'; },
     'path with ..': (json) => { json.paths['.claude/skills/agentic-pipeline/../../../x'] = 'sha256:00'; },
     'absolute path': (json) => { json.paths['/etc/passwd'] = 'sha256:00'; },
@@ -241,7 +359,7 @@ test('status shows "not set up", and for a set-up project its version and the lo
   assert.deepEqual(world.snap(dir), before);
 });
 
-test('refusals: no git, not a repository, linked worktree, no origin, already set up, not set up', async (t) => {
+test('refusals: no git, not a repository, linked worktree, no origin, not set up', async (t) => {
   await t.test('no git on PATH', (tt) => {
     const world = createWorld(tt);
     const dir = world.project('p');
@@ -267,12 +385,6 @@ test('refusals: no git, not a repository, linked worktree, no origin, already se
     assertRefused(assert, result, 'no remote "origin"');
     assert.ok(!result.calls.some((call) => call.lines.includes('main')), 'refused before the base-branch menu');
   });
-  await t.test('already set up', (tt) => {
-    const world = createWorld(tt);
-    const dir = world.project('p');
-    world.setupAndCommit(dir);
-    assertRefused(assert, world.run(dir, setupRules()), 'use "update"');
-  });
   await t.test('update when not set up', (tt) => {
     const world = createWorld(tt);
     const dir = world.project('p');
@@ -291,7 +403,8 @@ test('a cancelled menu exits non-zero and writes nothing', (t) => {
   const world = createWorld(t);
   const dir = world.project('p-cancel');
   const before = world.snap(dir);
-  const result = world.run(dir, [rules.action('set up'), rules.ticketSystem('files'), rules.mode('own'), rules.cancelBase]);
+  const result = world.run(dir, [rules.action('set up'), rules.ticketSystem('files'), rules.mode('own'), rules.profile('standard'), rules.cancelBase]);
+  assert.ok(result.calls.some((call) => call.lines.includes('main') && call.outcome === 'cancel'), 'cancelled at the base branch');
   assertRefused(assert, result, 'cancelled');
   assert.deepEqual(world.snap(dir), before);
 });
@@ -347,7 +460,7 @@ test('update replaces only the CLAUDE.md block and keeps the text around it', (t
   writeFileSync(path, `${readFileSync(path, 'utf8')}\n## After\n\nMore rules.\n`);
   world.commitAll(dir, 'more rules');
   const before = splitBlock(readFileSync(path, 'utf8'));
-  world.changeTemplate({ version: '0.2.0' });
+  world.changeTemplate({ version: NEXT_VERSION });
   const result = world.run(dir, [], { args: ['update'] });
   assert.equal(result.status, 0, result.out);
   const after = splitBlock(readFileSync(path, 'utf8'));

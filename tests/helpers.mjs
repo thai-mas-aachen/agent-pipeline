@@ -8,7 +8,8 @@
 // - Without a terminal every choice is a numbered menu answered on stdin (see
 //   drive.mjs): action lines contain "set up", "update" or "show state"; the
 //   ticket-system menu has a line with "GitHub" and one with "file"; the
-//   change-mode menu a line with "pull" and one with "own"; base-branch lines
+//   change-mode menu a line with "pull" and one with "own"; the profile menu
+//   lines start with "quick", "standard" and "thorough"; base-branch lines
 //   contain the branch name as a word.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -37,12 +38,13 @@ export const rules = {
   action: (label) => ({ when: 'set up|update|show state', pick: [label] }),
   ticketSystem: (system) => ({ when: 'github', pick: [system === 'github' ? 'github' : 'file'] }),
   mode: (mode) => ({ when: 'pull', pick: [mode === 'pr' ? 'pull' : 'own'] }),
+  profile: (profile) => ({ when: '^thorough', pick: [`^${profile}`] }),
   base: (branch) => ({ when: word('main'), pick: [word(branch)] }),
   cancelBase: { when: word('main'), cancel: true },
 };
 
-export const setupRules = ({ tickets = 'files', mode = 'own', base = 'main' } = {}) => [
-  rules.action('set up'), rules.ticketSystem(tickets), rules.mode(mode), rules.base(base),
+export const setupRules = ({ tickets = 'files', mode = 'own', profile = 'standard', base = 'main' } = {}) => [
+  rules.action('set up'), rules.ticketSystem(tickets), rules.mode(mode), rules.profile(profile), rules.base(base),
 ];
 
 export const sha256hex = (buffer) => createHash('sha256').update(buffer).digest('hex');

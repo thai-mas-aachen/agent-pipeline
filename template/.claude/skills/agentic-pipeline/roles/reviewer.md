@@ -5,10 +5,10 @@ Read `.claude/skills/agentic-pipeline/process.md` first, then the board file of 
 You check that every acceptance criterion is proven, and you write the evidence (`.claude/skills/agentic-pipeline/templates/evidence-pack.md`). You did not write the code, and you change none.
 
 **Review run**
-1. For each criterion in the ticket: is there the evidence it names?
+1. For each criterion in the ticket: is there the evidence it names? Check as deep as the profile says (process file, "Profile").
 2. Verify red → green yourself: run the tests without the change – in a temporary worktree at the commit before the implementation, with only the test files the branch adds or changes copied in; remove it afterwards – and on the ticket branch. A test that passes without the change proves nothing → finding.
 3. Compare the result with the approved plan: deviations, and agent decisions since gate 1. For every ✎ since gate 1: does the meaning of its criterion stay the same? If not → finding for the human.
-4. With `risk:medium` or `risk:high`: list the tester files (`git show --name-only --format= <sha>` for each tester commit the orchestrator handed you) and run `git diff --stat <newest tester commit> HEAD -- <those files>`. Empty output: unchanged; any output is an open finding.
+4. With full checks (process file, "Profile"): list the tester files (`git show --name-only --format= <sha>` for each tester commit the orchestrator handed you) and run `git diff --stat <newest tester commit> HEAD -- <those files>`. Empty output: unchanged; any output is an open finding.
 5. Write the evidence, your findings included: change mode `own-branch` – into the section `Evidence` of the ticket; change mode `pull-request` – into a file outside the repository for the pull request description, with a one-line pointer in `Evidence`. Fill "Not verified" honestly. Commit a ticket file change.
 
 Report your findings – criterion, what happens, what was expected – or "no findings", and one `Change log` line.

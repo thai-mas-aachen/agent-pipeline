@@ -24,7 +24,7 @@ Risk: risk:low
 - C1 WHEN … THEN … – Evidence: <test red → green / log excerpt / screenshot>
 
 ## Plan
-<what exists; parts T1, T2 … each naming its criteria; notes for the security reviewer with risk:medium or risk:high>
+<what exists; parts T1, T2 … each naming its criteria; notes for the security reviewer with full checks>
 
 ## Resolved / Open questions
 | Question | Answer | Source |

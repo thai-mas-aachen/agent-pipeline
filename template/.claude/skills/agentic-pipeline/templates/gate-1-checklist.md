@@ -22,14 +22,14 @@ The critic works through it before the ticket moves to the phase `ready`. Each i
 - [ ] Every part names its criteria; no criterion without a part
 - [ ] No speculative work; what was left out is named
 - [ ] Documentation duties from the project rules are named
-- [ ] With `risk:medium` or `risk:high`: notes for the security reviewer are present
+- [ ] With full checks (process file, "Profile"): notes for the security reviewer are present
 - [ ] Every write outside the project and the ticket is named in the plan. A miss blocks approval
 
 ## Decisions
 
 - [ ] Every ✎ precision leaves the meaning of its criterion unchanged
 - [ ] No entry in `Agent decisions` decides something only the human may decide
-- [ ] At most 3 questions for gate 1, each with a recommendation
+- [ ] At most 3 questions for gate 1 (profile `quick`: 1), each with a recommendation
 
 ```
 Ready for approval: yes / no
