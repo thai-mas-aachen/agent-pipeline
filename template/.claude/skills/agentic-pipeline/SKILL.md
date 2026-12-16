@@ -27,7 +27,7 @@ gh repo view <owner>/<repo> --json viewerPermission --jq .viewerPermission
 ## Files
 
 - `process.md` – binding rules, project and personal settings
-- `roles/` – `planner.md`, `critic.md`, `implementer.md`, `reviewer.md`; with `risk:medium` or `risk:high` also `tester.md`, `security-reviewer.md`
+- `roles/` – `planner.md`, `critic.md`, `implementer.md`, `reviewer.md`; with full checks also `tester.md`, `security-reviewer.md`
 - `templates/` – `board-github.md` or `board-files.md` (where the ticket lives, phases, commands), `ticket.md` (ticket layout), `gate-1-checklist.md`, `evidence-pack.md`
 - Agent types `pipeline-critic` and `pipeline-security-reviewer` (read-only): `.claude/agents/*.md`
 
@@ -39,7 +39,7 @@ gh repo view <owner>/<repo> --json viewerPermission --jq .viewerPermission
 
 ## Start from a ticket number
 
-1. Read the personal settings (process file). Read the ticket (board file, "Read") and find the next step in the table below.
+1. Read the personal settings and the profile (process file); the profile and the ticket's risk decide whether it runs with full checks. Read the ticket (board file, "Read") and find the next step in the table below.
 2. Tell the human the ticket, its phase and the next step – or the decision that waits for them, or why you stop. Steps 1–2 change nothing.
 3. Only then act.
 
@@ -60,7 +60,7 @@ The phase decides (board file, "Phases"); inside `implementing`, what is committ
 **In `implementing`:**
 
 1. A gate-2 return (the human's comment after `gate2`) → implementer, fix round with the comment; then review on the new changes and finish.
-2. Tester, test run: only with `risk:medium` or `risk:high`, when no tester commits are recorded in the `Change log`. If implementation commits already exist, stop and tell the human.
+2. Tester, test run: only with full checks, when no tester commits are recorded in the `Change log`. If implementation commits already exist, stop and tell the human.
 3. The implementer stopped on a defect in a tester file and no tester fix run is recorded after it → tester, fix run; then the implementer continues.
 4. No implementation committed → implementer, implementation.
 5. No evidence written → review.
@@ -84,13 +84,13 @@ After a role has finished, read the ticket again and take the next step from the
 
 | Step | Roles |
 |---|---|
-| Plan check | critic; security reviewer (plan pass) in parallel, only with `risk:medium` or `risk:high` |
-| Implementation | tester (test run) first, only with `risk:medium` or `risk:high`; then implementer |
-| Review | reviewer (review run); security reviewer (code pass) in parallel, only with `risk:medium` or `risk:high` |
+| Plan check | critic; security reviewer (plan pass) in parallel, only with full checks |
+| Implementation | tester (test run) first, only with full checks; then implementer |
+| Review | reviewer (review run); security reviewer (code pass) in parallel, only with full checks |
 | Finish | reviewer (finish run) |
 
-- **Plan check:** defects go to the planner's defect fix once. Only whoever reported a defect that blocks approval checks again in a second run. Still not ready → tell the human with the open defects and your recommendation and wait; write the answer into `Resolved / Open questions`.
-- **Gate-1 package:** show the human the summary, the criteria, the risk and at most 3 questions, each with a recommendation; write the questions into `Resolved / Open questions`, post the package as a `Pipeline:` comment on the Issue (GitHub Issues) and set the phase `ready`. The human approves as the board file, "Gate 1", says; a sentence in the chat does not.
+- **Plan check:** defects go to the planner's defect fix once. Only whoever reported a defect that blocks approval checks again in a second run; with the profile `quick` there is none, and the gate-1 package names each such defect with how the planner fixed it. Still not ready → tell the human with the open defects and your recommendation and wait; write the answer into `Resolved / Open questions`.
+- **Gate-1 package:** show the human the summary, the criteria, the risk and at most the questions the profile allows (process file, "Profile"), each with a recommendation; write the questions into `Resolved / Open questions`, post the package as a `Pipeline:` comment on the Issue (GitHub Issues) and set the phase `ready`. The human approves as the board file, "Gate 1", says; a sentence in the chat does not.
 - **Implementation:** record the tester's commit hashes in its `Change log` line.
 - **Defect in a tester file:** the tester's fix run (append its commit hashes to its line), then a new implementer run that continues. Once; a second time, tell the human.
 - **Answers and ✎ after gate 1:** hand a new answer of the human (written into `Resolved / Open questions`) and every ✎ wording a role proposes to the next implementer run, which works them into the ticket's criteria.
@@ -107,4 +107,4 @@ After a role has finished, read the ticket again and take the next step from the
 
 ## Claude Code specifics
 
-`/agentic-pipeline …` starts this skill; `disable-model-invocation` keeps it from starting on its own. The agent types under `.claude/agents/` load only when the session's folder is trusted. Roles commit in the ticket worktree only after you switch the session into it (`EnterWorktree` with `path`); continue a role with `SendMessage`. Start each role with the Agent tool, passing `model` (and `effort` where set) from the personal settings.
+`/agentic-pipeline …` starts this skill; `disable-model-invocation` keeps it from starting on its own. The agent types under `.claude/agents/` load only when the session's folder is trusted. Roles commit in the ticket worktree only after you switch the session into it (`EnterWorktree` with `path`); continue a role with `SendMessage`. Start each role with the Agent tool, passing `model` (and `effort` where set) from the personal settings, or the default model for the role and profile.

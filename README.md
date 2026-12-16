@@ -31,7 +31,7 @@ npx github:thai-mas-aachen/agent-pipeline#v0.1.0 setup
 
 ## Actions
 
-- **setup** – for projects not set up yet. Asks for the ticket system (GitHub Issues, or ticket files in `tickets/`), the change mode (pull request, or own branch without push) and the base branch (from the `origin/*` branches, `origin/HEAD` first). Owner and repository are taken from the GitHub URL of `origin`. It writes:
+- **setup** – for projects not set up yet. Asks for the ticket system (GitHub Issues, or ticket files in `tickets/`), the change mode (pull request, or own branch without push), the profile (see below) and the base branch (from the `origin/*` branches, `origin/HEAD` first). Owner and repository are taken from the GitHub URL of `origin`. It writes:
   - `.claude/skills/agentic-pipeline/` – orchestrator skill, process rules, six role files, templates
   - `.claude/agents/pipeline-critic.md`, `pipeline-security-reviewer.md` – read-only agent types
   - `.claude/agentic-pipeline.json` – manifest: template version, a hash per vendored file, your answers
@@ -63,7 +63,7 @@ With GitHub Issues or pull-request mode every command first checks, read only, t
 | gate2 (waiting for gate 2) | `pipeline:gate2` + `gate1:approved` | reviewer |
 | done | Issue closed | **you** – merging the pull request (`Closes #<nr>`) closes it |
 
-The risk is a label too: `risk:low`, `risk:medium` or `risk:high`. The orchestrator creates missing pipeline labels itself.
+The risk is a label too: `risk:low`, `risk:medium` or `risk:high`. Together with the project's profile it decides which roles run. The orchestrator creates missing pipeline labels itself.
 
 - **Gate 1:** add the label `gate1:approved` to the Issue – or return it with a comment.
 - **Gate 2:** merge the pull request from its evidence – or return it with a comment, or close it.
@@ -78,7 +78,7 @@ Personal settings live in your git configuration, never in the repository; globa
 |---|---|---|
 | `pipeline.chatLanguage` | language of the chat | the language you write in |
 | `pipeline.ticketLanguage` | language of tickets, comments, evidence, pull requests | English |
-| `pipeline.model.<role>` | model per role (`preparer` = planner, `critic`, `security-reviewer`, `tester`, `implementer`, `reviewer`) | `opus` or `sonnet` (see `process.md`) |
+| `pipeline.model.<role>` | model per role (`preparer` = planner, `critic`, `security-reviewer`, `tester`, `implementer`, `reviewer`) | `opus` or `sonnet` (see `process.md`); with the profile `quick` `sonnet` |
 | `pipeline.effort.<role>` | reasoning effort per role (`low` … `max`) | tool default |
 
 ```sh
@@ -86,11 +86,27 @@ git config --global pipeline.chatLanguage Deutsch
 git config --local pipeline.ticketLanguage English
 ```
 
-Project settings (ticket system, change mode, base branch, GitHub owner and repository) are the answers stored in `.claude/agentic-pipeline.json` at setup.
+Project settings (ticket system, change mode, profile, base branch, GitHub owner and repository) are the answers stored in `.claude/agentic-pipeline.json` at setup.
+
+### Profile
+
+The profile sets how thoroughly the pipeline checks, for the whole project; the risk still comes from each ticket.
+
+| | `quick` | `standard` | `thorough` |
+|---|---|---|---|
+| Meant for | hobby, learning and prototype projects | regular projects | customer and production systems, sensitive data |
+| Separate tester and security reviewer | `risk:high` | `risk:medium`, `risk:high` | every risk |
+| You read the code at gate 2 | `risk:high` | `risk:high` | `risk:medium`, `risk:high` |
+| Second critic run after a blocking defect | no | yes | yes |
+| Questions at gate 1 | at most 1 | at most 3 | at most 3 |
+| Checks cover | cases that can occur in real use | every relevant case | every relevant case |
+| Default model of every role | `sonnet` | see `process.md` | see `process.md` |
+
+Security gaps reachable in real use and data loss are checked in every profile. To change the profile later, edit `profile` in `.claude/agentic-pipeline.json` and run `update`; a project set up before the profile existed counts as `standard`, and `update` writes it into the manifest.
 
 ## Update behaviour
 
-`update` overwrites every vendored file with the current template, deletes files dropped from the template, replaces the `CLAUDE.md` block and writes the new version and hashes into the manifest; your answers stay. Local edits are not merged: the output lists every locally edited path that was overwritten or deleted, and every new template path that already existed. Because the installer refuses while any path it writes has uncommitted changes, every overwritten edit is visible in `git diff` and remains in the history. Keep project-specific rules outside the vendored files, e.g. in `CLAUDE.md` outside the marked block.
+`update` overwrites every vendored file with the current template, deletes files dropped from the template, replaces the `CLAUDE.md` block and writes the new version and hashes into the manifest; your answers stay (a missing profile is added as `standard`). Local edits are not merged: the output lists every locally edited path that was overwritten or deleted, and every new template path that already existed. Because the installer refuses while any path it writes has uncommitted changes, every overwritten edit is visible in `git diff` and remains in the history. Keep project-specific rules outside the vendored files, e.g. in `CLAUDE.md` outside the marked block.
 
 Raise `version` in `package.json` with every template change: it is the version written into the manifests.
 

@@ -12,7 +12,7 @@ You turn an idea into a ticket the human can approve: sharpened ticket, criteria
 
 **Criteria and plan** (phase `refined`, in the ticket worktree)
 5. Write the criteria "WHEN … THEN …" as C1, C2 …, observable from outside, each naming its kind of evidence (test red → green, log excerpt, screenshot). Cover error cases (missing permission, invalid input) and side effects where the change can cause them. At most 7 criteria; more → propose a split to the orchestrator.
-6. Write the plan: what exists first; parts T1, T2 … each naming its criteria; what is deliberately left out, with when it would be needed; the documentation duties from `CLAUDE.md`. With `risk:medium` or `risk:high` add notes for the security reviewer: where could the change touch permissions or data?
+6. Write the plan: what exists first; parts T1, T2 … each naming its criteria; what is deliberately left out, with when it would be needed; the documentation duties from `CLAUDE.md`. With full checks (process file, "Profile") add notes for the security reviewer: where could the change touch permissions or data?
 7. Write criteria and plan into the ticket, commit where the board file says, and set the phase `plan`.
 
 **Defect fix** (phase `plan`): fix the reported defects and work in the human's answers from `Resolved / Open questions`, commit.

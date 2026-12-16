@@ -86,10 +86,25 @@ test('only the human sets gate1:approved and closes Issues', () => {
   for (const { rel, line } of commandLines) assert.doesNotMatch(line, /gate1:approved/, `${rel}: ${line}`);
 });
 
-test('the step table names tester and security reviewer for risk:medium and risk:high only', () => {
+test('the step table names tester and security reviewer only with full checks', () => {
   const skill = read(`${SKILL_DIR}/SKILL.md`);
-  for (const line of skill.split('\n').filter((l) => /tester|security reviewer/.test(l) && l.startsWith('| '))) {
-    if (/tester|security reviewer/.test(line)) assert.match(line, /risk:medium` or `risk:high/, line);
+  const rows = skill.split('\n').filter((l) => /tester|security reviewer/.test(l) && l.startsWith('| '));
+  assert.equal(rows.length, 3);
+  for (const line of rows) assert.match(line, /only with full checks/, line);
+});
+
+test('the process file defines full checks per profile and keeps the risk floor', () => {
+  const process = read(`${SKILL_DIR}/process.md`);
+  const rows = Object.fromEntries([...process.matchAll(/^\| ([^|]+?) \| (.+?) \| (.+?) \| (.+?) \|$/gm)]
+    .map(([, name, ...values]) => [name, values]));
+  assert.deepEqual(rows['Full checks: separate tester and security reviewer ("Risk")'],
+    ['`risk:high`', '`risk:medium`, `risk:high`', 'every risk']);
+  assert.deepEqual(rows['Human code review at gate 2'], ['`risk:high`', '`risk:high`', '`risk:medium`, `risk:high`']);
+  assert.match(process, /missing means `standard`/);
+  assert.match(process, /"Never cut" \("Build only what is needed"\) holds in every profile/);
+  assert.ok(process.includes('A change that touches permissions, customer data or money is at least `risk:medium`.'));
+  for (const { rel, text } of all) {
+    assert.doesNotMatch(text, /[Ww]ith `risk:medium` or `risk:high/, `${rel} still ties a role to the risk alone`);
   }
 });
 
