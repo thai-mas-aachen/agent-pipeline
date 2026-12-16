@@ -112,6 +112,75 @@ test('update adds the profile standard to a manifest without one and keeps a set
   });
 });
 
+test('setup again offers the current answers first, writes the new ones and lists what changed', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-again', { branches: ['develop'] });
+  world.setupAndCommit(dir);
+  const result = world.run(dir, setupRules({ profile: 'quick' }));
+  assert.equal(result.status, 0, result.out);
+  for (const first of ['ticket files', 'own branch', 'standard', 'main']) {
+    const menu = result.calls.find((call) => call.lines.some((line) => line.startsWith(first)));
+    assert.ok(menu.lines[0].startsWith(first) && menu.lines[0].endsWith('[current]'), `${first}: ${menu.lines}`);
+    assert.equal(menu.lines.filter((line) => line.endsWith('[current]')).length, 1);
+  }
+  assert.match(result.out, /Set up again with version/);
+  assert.match(result.out, /Changed answers:\n {4}profile: standard -> quick\n/);
+  assert.doesNotMatch(result.out, /Warning|Next steps/);
+  const manifest = readManifest(dir);
+  assert.equal(manifest.profile, 'quick');
+  assert.equal(manifest.ticketSystem, 'files');
+  assert.deepEqual(Object.keys(manifest.paths).sort(), world.templateFiles());
+  assert.match(splitBlock(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).block, /Profile: `quick`/);
+
+  world.commitAll(dir, 'quick');
+  const same = world.run(dir, setupRules({ profile: 'quick' }));
+  assert.equal(same.status, 0, same.out);
+  assert.match(same.out, /Answers unchanged\./);
+});
+
+test('setup again warns when the ticket system or the change mode changes', (t) => {
+  const world = createWorld(t);
+  const dir = world.project('p-switch', { origin: GITHUB_HTTPS });
+  world.setupAndCommit(dir, { tickets: 'github', mode: 'pr' });
+  const result = world.run(dir, setupRules({ tickets: 'files', mode: 'own' }));
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /ticketSystem: github-issues -> files/);
+  assert.match(result.out, /Warning: open tickets in github-issues are not moved/);
+  assert.match(result.out, /Warning: tickets already at gate 2 keep their handover/);
+  assert.match(result.out, /Next steps:/);
+  const manifest = readManifest(dir);
+  assert.equal(manifest.ticketSystem, 'files');
+  assert.equal(manifest.github, undefined);
+});
+
+test('setup again refuses uncommitted manifest changes and a newer installed version, writing nothing', async (t) => {
+  await t.test('uncommitted manifest', (tt) => {
+    const world = createWorld(tt);
+    const dir = world.project('p-dirty');
+    world.setupAndCommit(dir);
+    const json = readManifest(dir);
+    json.profile = 'thorough';
+    writeManifest(dir, json);
+    const before = world.snap(dir);
+    assertRefused(assert, world.run(dir, setupRules()), 'Uncommitted changes', MANIFEST);
+    assert.deepEqual(world.snap(dir), before);
+  });
+  await t.test('newer installed version', (tt) => {
+    const world = createWorld(tt);
+    const dir = world.project('p-newer');
+    world.setupAndCommit(dir);
+    const json = readManifest(dir);
+    json.templateVersion = '99.0.0';
+    writeManifest(dir, json);
+    world.commitAll(dir, 'newer');
+    const before = world.snap(dir);
+    const result = world.run(dir, setupRules());
+    assertRefused(assert, result, 'newer than this installer');
+    assert.equal(result.calls.length, 1, 'refused before the first answer menu');
+    assert.deepEqual(world.snap(dir), before);
+  });
+});
+
 test('setup with ticket files and own branch prints next steps without the GitHub CLI', (t) => {
   const world = createWorld(t);
   const dir = world.project('p-steps-files');
@@ -290,7 +359,7 @@ test('status shows "not set up", and for a set-up project its version and the lo
   assert.deepEqual(world.snap(dir), before);
 });
 
-test('refusals: no git, not a repository, linked worktree, no origin, already set up, not set up', async (t) => {
+test('refusals: no git, not a repository, linked worktree, no origin, not set up', async (t) => {
   await t.test('no git on PATH', (tt) => {
     const world = createWorld(tt);
     const dir = world.project('p');
@@ -315,12 +384,6 @@ test('refusals: no git, not a repository, linked worktree, no origin, already se
     const result = world.run(dir, setupRules());
     assertRefused(assert, result, 'no remote "origin"');
     assert.ok(!result.calls.some((call) => call.lines.includes('main')), 'refused before the base-branch menu');
-  });
-  await t.test('already set up', (tt) => {
-    const world = createWorld(tt);
-    const dir = world.project('p');
-    world.setupAndCommit(dir);
-    assertRefused(assert, world.run(dir, setupRules()), 'use "update"');
   });
   await t.test('update when not set up', (tt) => {
     const world = createWorld(tt);

@@ -31,17 +31,19 @@ npx github:thai-mas-aachen/agent-pipeline#v0.1.0 setup
 
 ## Actions
 
-- **setup** – for projects not set up yet. Asks for the ticket system (GitHub Issues, or ticket files in `tickets/`), the change mode (pull request, or own branch without push), the profile (see below) and the base branch (from the `origin/*` branches, `origin/HEAD` first). Owner and repository are taken from the GitHub URL of `origin`. It writes:
+- **setup** – sets up a project. Asks for the ticket system (GitHub Issues, or ticket files in `tickets/`), the change mode (pull request, or own branch without push), the profile (see below) and the base branch (from the `origin/*` branches, `origin/HEAD` first). Owner and repository are taken from the GitHub URL of `origin`. It writes:
   - `.claude/skills/agentic-pipeline/` – orchestrator skill, process rules, six role files, templates
   - `.claude/agents/pipeline-critic.md`, `pipeline-security-reviewer.md` – read-only agent types
   - `.claude/agentic-pipeline.json` – manifest: template version, a hash per vendored file, your answers
   - a marked block in `CLAUDE.md` (created if missing); the rest of `CLAUDE.md` stays unchanged
 
   Afterwards it prints the next steps for the chosen answers: commit the files and bring them onto the base branch on `origin` (ticket worktrees start from there), install or sign in to `gh` where needed, the `/agentic-pipeline` commands, and how gate 1 and gate 2 work.
+
+  On a project already set up, **setup** changes the answers: every menu shows the current answer first, marked `[current]`, so Enter keeps it. Otherwise it works like `update` and then lists the changed answers. Changing the ticket system or the change mode prints a warning: open tickets in the old ticket system are not moved, and tickets already at gate 2 keep their handover.
 - **update** – brings a set-up project to the installer's version (see below).
 - **status** – shows "not set up", or installed and current version plus the vendored paths changed locally. Changes nothing.
 
-The installer refuses – naming the cause and the paths – and leaves the project untouched when: the folder is not in a git repository or is in a linked worktree; there is no `origin` (setup, update); it is already set up (setup) or not set up (update); a path it would write or delete has uncommitted changes, is ignored by git, is a folder holding ignored files, or is (or lies under) a symbolic link; GitHub Issues or pull request is chosen with an `origin` that is not on `github.com`; there are no `origin/*` branches; the base branch contains `@` or characters outside `[A-Za-z0-9._/-]`; the manifest is unreadable, has unknown keys, lacks the GitHub names it needs, contains `@` or an unsafe value, names a path that is not the pipeline's own, or names a version newer than the installer; `CLAUDE.md` has a begin marker without an end marker.
+The installer refuses – naming the cause and the paths – and leaves the project untouched when: the folder is not in a git repository or is in a linked worktree; there is no `origin` (setup, update); it is not set up (update); the installed version is newer than the installer (setup, update); a path it would write or delete has uncommitted changes, is ignored by git, is a folder holding ignored files, or is (or lies under) a symbolic link; GitHub Issues or pull request is chosen with an `origin` that is not on `github.com`; there are no `origin/*` branches; the base branch contains `@` or characters outside `[A-Za-z0-9._/-]`; the manifest is unreadable, has unknown keys, lacks the GitHub names it needs, contains `@` or an unsafe value, or names a path that is not the pipeline's own; `CLAUDE.md` has a begin marker without an end marker.
 
 ## Using the pipeline
 
@@ -102,7 +104,7 @@ The profile sets how thoroughly the pipeline checks, for the whole project; the 
 | Checks cover | cases that can occur in real use | every relevant case | every relevant case |
 | Default model of every role | `sonnet` | see `process.md` | see `process.md` |
 
-Security gaps reachable in real use and data loss are checked in every profile. To change the profile later, edit `profile` in `.claude/agentic-pipeline.json` and run `update`; a project set up before the profile existed counts as `standard`, and `update` writes it into the manifest.
+Security gaps reachable in real use and data loss are checked in every profile. To change the profile later, run `setup` again and choose another one; commit the result. A project set up before the profile existed counts as `standard`, and `update` writes it into the manifest.
 
 ## Update behaviour
 
