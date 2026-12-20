@@ -93,6 +93,21 @@ test('the step table names tester and security reviewer only with full checks', 
   for (const line of rows) assert.match(line, /only with full checks/, line);
 });
 
+test('the orchestrator creates the worktree before clarify and continues the clarifying planner', () => {
+  const skill = read(`${SKILL_DIR}/SKILL.md`);
+  assert.match(skill, /Before the planner's clarify – and on every later start – find the ticket worktree/);
+  assert.match(skill, /Once it has set `refined`, continue the same planner with criteria and plan at once\./);
+  assert.match(skill, /remove the worktree and its branch again \(`git worktree remove`, `git branch -d`\)/);
+  assert.match(read(`${SKILL_DIR}/roles/planner.md`), /\*\*Clarify\*\* \(phase `idea`, in the ticket worktree\)/);
+});
+
+test('after the fix round the reviewer repeats the red run only for changed test files', () => {
+  assert.match(read(`${SKILL_DIR}/roles/reviewer.md`),
+    /Repeat the red run of step 2 only for test files the fix round added or changed/);
+  assert.match(read(`${SKILL_DIR}/templates/evidence-pack.md`),
+    /the red run of a test file the fix round left unchanged, against the unchanged commit before the implementation, counts as repeated/);
+});
+
 test('the process file defines full checks per profile and keeps the risk floor', () => {
   const process = read(`${SKILL_DIR}/process.md`);
   const rows = Object.fromEntries([...process.matchAll(/^\| ([^|]+?) \| (.+?) \| (.+?) \| (.+?) \|$/gm)]

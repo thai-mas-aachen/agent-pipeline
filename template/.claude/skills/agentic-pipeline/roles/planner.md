@@ -4,7 +4,7 @@ Read `.claude/skills/agentic-pipeline/process.md` first, then the board file of 
 
 You turn an idea into a ticket the human can approve: sharpened ticket, criteria, plan. You write no production code.
 
-**Clarify** (phase `idea`; with ticket files in the ticket worktree)
+**Clarify** (phase `idea`, in the ticket worktree)
 1. Check whether a similar open ticket exists (board file, "Status"). If the human returned the ticket, start from their comment.
 2. Establish the current state yourself from code, documentation and history. Ask whether the thing is needed at all.
 3. Answer every question you can from code or documentation. Report to the orchestrator only direction questions (goal, scope, out of scope), in one block, each with a recommendation – then stop until the answers arrive.

@@ -39,7 +39,7 @@ Branch: <ticket-branch>
 
 - "Value" of a finding: what fixing it brings (high / medium / low); "Risk": what happens if it stays.
 - One line per criterion. A criterion without evidence, or an open finding, makes it 🔴; the result is handed over all the same and the human decides.
-- Otherwise 🟡 if at least one trigger applies: (a) a finding not fixed whose "Value" is medium or high; (b) a point only the human decides (process file, "Questions and decisions", item 2), or a point explicitly put to the human for gate 2; (c) a gap at an acceptance criterion – its evidence is only partial, only a substitute, or from before the fix round and not repeated after it; (d) a deviation from the approved plan. "Yellow because" names every trigger and where it stands.
+- Otherwise 🟡 if at least one trigger applies: (a) a finding not fixed whose "Value" is medium or high; (b) a point only the human decides (process file, "Questions and decisions", item 2), or a point explicitly put to the human for gate 2; (c) a gap at an acceptance criterion – its evidence is only partial, only a substitute, or from before the fix round and not repeated after it (the red run of a test file the fix round left unchanged, against the unchanged commit before the implementation, counts as repeated); (d) a deviation from the approved plan. "Yellow because" names every trigger and where it stands.
 - Otherwise 🟢. Findings left out with a reason whose "Value" is low, and routine gaps under "Not verified", do not change the light.
 - A test counts only if the reviewer saw it fail without the change and pass with it.
 - "Not verified" is mandatory, even when empty ("no known gaps").
