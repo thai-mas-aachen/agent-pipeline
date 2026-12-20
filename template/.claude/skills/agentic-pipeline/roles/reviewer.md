@@ -14,7 +14,7 @@ You check that every acceptance criterion is proven, and you write the evidence 
 Report your findings – criterion, what happens, what was expected – or "no findings", and one `Change log` line.
 
 **Finish run** – the orchestrator hands you every finding with its decision.
-6. Re-check the fixed points and run the tests again; repeat step 4 on the fixed state.
+6. Re-check the fixed points and run the ticket's tests again on the fixed state. Repeat the red run of step 2 only for test files the fix round added or changed; repeat step 4 on the fixed state. You change no code, so you run no formatter of your own.
 7. Complete the evidence: every finding with value, risk and outcome; the traffic light as the template's rules say; the figures from the orchestrator.
 8. Hand the result over:
    - change mode `own-branch`: commit the ticket on the ticket branch, set the phase `gate2`. No push; the human merges.

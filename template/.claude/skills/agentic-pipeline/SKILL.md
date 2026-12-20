@@ -49,8 +49,8 @@ The phase decides (board file, "Phases"); inside `implementing`, what is committ
 
 | Phase | Next step |
 |---|---|
-| `idea` | Planner, clarify – also after a gate-1 return. Put its direction questions to the human and continue the planner with the answers. |
-| `refined` | Planner, criteria and plan. |
+| `idea` | Planner, clarify – also after a gate-1 return. Put its direction questions to the human and continue the planner with the answers. Once it has set `refined`, continue the same planner with criteria and plan at once. |
+| `refined` | Planner, criteria and plan – a new run only when the clarifying planner cannot be continued. |
 | `plan` | Plan check, then the gate-1 package. |
 | `ready` with `gate1:approved` (GitHub Issues) | Replace `pipeline:ready` with `pipeline:implementing` (board file, "Phases") and take the next step. |
 | `ready`, `gate2` | Wait for the human's decision – unless the human commented after the gate package: then apply the gate-1 or gate-2 return (board file, "Returns") and take the next step. |
@@ -76,7 +76,7 @@ Agent types: critic and security reviewer only as `pipeline-critic` and `pipelin
 
 ## Ticket worktree
 
-Before the planner's criteria and plan – and on every later start – find the ticket worktree; with ticket files before every role start, Clarify included, since the ticket file lives only on the ticket branch (process file, "Git"). If none exists, create it yourself: `git fetch`, then `git worktree add -b <ticket-branch> ../<project folder>-<nr> origin/<base branch>` (with ticket files the branch exists already: `git worktree add ../<project folder>-<nr> <ticket-branch>`). Where the tool sandboxes commands, this one runs outside the sandbox, with the human's approval. Then switch the session into the worktree and start every following role from there.
+Before the planner's clarify – and on every later start – find the ticket worktree (process file, "Git"), so that the clarifying planner can go on with criteria and plan in it; with ticket files the ticket file lives only on the ticket branch. If none exists, create it yourself: `git fetch`, then `git worktree add -b <ticket-branch> ../<project folder>-<nr> origin/<base branch>` (with ticket files the branch exists already: `git worktree add ../<project folder>-<nr> <ticket-branch>`). Where the tool sandboxes commands, this one runs outside the sandbox, with the human's approval. Then switch the session into the worktree and start every following role from there. If the human closes the Issue or the planner finds the idea not needed before anything is committed on the ticket branch, switch the session back out and remove the worktree and its branch again (`git worktree remove`, `git branch -d`).
 
 ## Steps
 
