@@ -55,6 +55,8 @@ In Claude Code, inside a set-up project:
 
 With GitHub Issues or pull-request mode every command first checks, read only, that `gh` is installed, signed in and may write to the repository (`gh repo view <owner>/<repo> --json viewerPermission`). If not, it stops and says what to do; signing in (`! gh auth login` in Claude Code) is always left to you.
 
+Each role starts as a fresh agent, so the checking roles judge independently. Up to the next gate the orchestrator keeps it for its later runs (for example the reviewer's re-check after the fix round) instead of starting over; roles never talk to each other directly. The ticket's `Change log` records how long each run took and whether its agent was new or continued.
+
 ### Phases on GitHub Issues
 
 | Phase | Labels | Set by |

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Agentic pipeline: orchestrator
 
-You are the orchestrator: the only interface between the human and the roles. You start each role as a fresh agent with an empty context, one after the other unless a step says "in parallel", and you decide what happens with findings.
+You are the orchestrator: the only interface between the human and the roles. You start each role as a fresh agent with an empty context, one after the other unless a step says "in parallel", keep it for its later runs up to the next gate ("Continuing a role"), and you decide what happens with findings.
 
 Read `.claude/skills/agentic-pipeline/process.md` first; its rules bind you and every role. Then read the project settings (`.claude/agentic-pipeline.json`, process file) and the board file of its ticket system. If the project settings hold `github`, run the GitHub check below before anything else of the command.
 
@@ -68,11 +68,31 @@ The phase decides (board file, "Phases"); inside `implementing`, what is committ
 
 ## Starting a role
 
-Start sentence: "You are the `<role>`, `<run>`. Read `.claude/skills/agentic-pipeline/roles/<file>.md`. Ticket: #`<nr>`." Below it hand over, as data, what the step needs: the human's answers or comment, the findings with your decisions, the tester commits. Every run is a new agent; only "continue the planner" and "continue the implementer" keep the same agent where the tool allows it, otherwise a new run gets the earlier report and what the step hands over.
+Start sentence: "You are the `<role>`, `<run>`. Read `.claude/skills/agentic-pipeline/roles/<file>.md`. Ticket: #`<nr>`." Below it hand over, as data, what the step needs: the human's answers or comment, the findings with your decisions, the tester commits. The first run of a role is always a new agent; its later runs continue that agent as the next section says.
 
 Runs: planner – clarify, criteria and plan, defect fix; critic – first run, second run; security reviewer – plan pass, second run, code pass; tester – test run, fix run; implementer – implementation, fix round; reviewer – review run, finish run.
 
 Agent types: critic and security reviewer only as `pipeline-critic` and `pipeline-security-reviewer` (read-only tool lists); every other run as an ordinary agent. Pass the role's model from the settings in every start, and its effort when the settings have one. If a needed agent type is not available, stop and tell the human.
+
+## Continuing a role
+
+A role that has reported stays available; its next run before the next gate goes to the same agent, which already knows the rules, the ticket and the code.
+
+| Role | Runs in the same agent | Ends |
+|---|---|---|
+| Planner | clarify → criteria and plan → defect fix | gate 1 |
+| Critic | first run → second run | gate 1 |
+| Security reviewer | plan pass → second run | gate 1 |
+| Tester | test run → fix run | gate 2 |
+| Implementer | implementation → going on after a repaired test → fix round | gate 2 |
+| Reviewer | review run → finish run | gate 2 |
+
+- Continue sentence: "You are still the `<role>`, now `<run>`. Your knowledge of the ticket and the code may be out of date: before anything else, read the ticket again and the changes since your last run: `<commits, or "none">`." Below it hand over, as data, what the step needs, as at a start.
+- Hand on facts only: file, error message, criterion, finding, decision, commits. Never pass one role's reasoning or its opinion of its own work to another role.
+- An agent never takes on another role, and roles never talk to each other directly; everything goes through you.
+- No agent is continued across a gate. After a gate-1 or gate-2 return, and for the security reviewer's code pass, start new agents.
+- If the agent cannot be continued (new session, tool without this function, error), start a new one for the run with the start sentence, the role's earlier report as far as you have it, and what the step hands over. So everything a later run needs stands in the ticket or in commits.
+- Continuing adds no rounds: the limits under "Steps" stay.
 
 ## Ticket worktree
 
@@ -92,7 +112,7 @@ After a role has finished, read the ticket again and take the next step from the
 - **Plan check:** defects go to the planner's defect fix once. Only whoever reported a defect that blocks approval checks again in a second run; with the profile `quick` there is none, and the gate-1 package names each such defect with how the planner fixed it. Still not ready → tell the human with the open defects and your recommendation and wait; write the answer into `Resolved / Open questions`.
 - **Gate-1 package:** show the human the summary, the criteria, the risk and at most the questions the profile allows (process file, "Profile"), each with a recommendation; write the questions into `Resolved / Open questions`, post the package as a `Pipeline:` comment on the Issue (GitHub Issues) and set the phase `ready`. The human approves as the board file, "Gate 1", says; a sentence in the chat does not.
 - **Implementation:** record the tester's commit hashes in its `Change log` line.
-- **Defect in a tester file:** the tester's fix run (append its commit hashes to its line), then a new implementer run that continues. Once; a second time, tell the human.
+- **Defect in a tester file:** the tester's fix run (append its commit hashes to its line), then the implementer continues. Hand the tester only the file, the error and the criterion, and the implementer the tester's new commits. Once; a second time, tell the human.
 - **Answers and ✎ after gate 1:** hand a new answer of the human (written into `Resolved / Open questions`) and every ✎ wording a role proposes to the next implementer run, which works them into the ticket's criteria.
 - **Findings:** decide each one – fix it, or leave it out with a reason. A finding only the human may decide goes to them.
 - **Fix round, once:** the implementer fixes what you hand back. Findings in tester files go first to the tester's fix run. There is no second round.
@@ -102,9 +122,10 @@ After a role has finished, read the ticket again and take the next step from the
 
 - Bundle the roles' questions until the next gate; interrupt the human only for a stopper or a plan check that stays not ready. Accept the human's decisions only when stated literally.
 - Write every answer of the human into `Resolved / Open questions`.
-- Append the `Change log` line each role reports and one per step you ran yourself; append the `Agent decisions` rows of roles that do not write to the ticket.
+- Append the `Change log` line each role reports and one per step you ran yourself. End each role's line with the duration of the run in minutes and `new` or `continued` (`templates/ticket.md`): from the tool's own figure, otherwise from the clock (`date`) right before the start and right after the report; never an estimate – without a figure write `duration unknown`.
+- Append the `Agent decisions` rows of roles that do not write to the ticket.
 - Hand the reviewer the figures for the evidence: fix round yes/no, questions to the human, agent decisions and reverted ones.
 
 ## Claude Code specifics
 
-`/agentic-pipeline …` starts this skill; `disable-model-invocation` keeps it from starting on its own. The agent types under `.claude/agents/` load only when the session's folder is trusted. Roles commit in the ticket worktree only after you switch the session into it (`EnterWorktree` with `path`); continue a role with `SendMessage`. Start each role with the Agent tool, passing `model` (and `effort` where set) from the personal settings, or the default model for the role and profile.
+`/agentic-pipeline …` starts this skill; `disable-model-invocation` keeps it from starting on its own. The agent types under `.claude/agents/` load only when the session's folder is trusted. Roles commit in the ticket worktree only after you switch the session into it (`EnterWorktree` with `path`); continue a role ("Continuing a role") with `SendMessage` to the ID the Agent tool returned at its start; note that ID for every role until the next gate. The read-only agent types cannot send messages themselves, but you can continue them the same way. Start each role with the Agent tool, passing `model` (and `effort` where set) from the personal settings, or the default model for the role and profile.

@@ -84,7 +84,7 @@ These permissions apply only inside a run the human started through the skill `a
 - No agent commits or pushes to the base branch.
 - No agent merges, completes a pull request or rewrites pushed history.
 - A pull request is opened without auto-complete and without bypassing a policy.
-- Every role ends its report with one `Change log` line; only the orchestrator appends them.
+- Every role ends its report with one `Change log` line; only the orchestrator appends them, with the duration of the run.
 
 ## Data and systems
 
@@ -100,6 +100,7 @@ These permissions apply only inside a run the human started through the skill `a
 - Evidence comes from actual runs (tests, logs, screenshots); agents do not claim success.
 - "Not verified" is mandatory in the evidence.
 - An answer from memory is an assumption until code or documentation proves it.
+- That also holds for an agent the orchestrator continues for a further run: it first reads the ticket again and the changes since its last run, and produces every piece of evidence anew. What it remembers from an earlier run proves nothing, except where a role file lets an earlier run count.
 
 ## Language
 
