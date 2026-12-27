@@ -40,7 +40,7 @@ Open questions: <each with a recommendation>
 <evidence (change mode own-branch) or the link to the pull request>
 
 ## Change log
-- <DD.MM.> · <role> · <what> · <why>
+- <DD.MM.> · <role> · <what> · <why> · <n> min, <new/continued>
 ```
 
 ## Rules
@@ -48,4 +48,5 @@ Open questions: <each with a recommendation>
 - A human takes in the top part in one minute: title, `Summary`, `Idea / Why` and a one-line summary per criterion together at most 200 words, in plain language.
 - The phase line holds exactly one phase of the board file; the risk line exactly one of `risk:low`, `risk:medium`, `risk:high` (empty until the planner proposes one).
 - No credentials, personal data or record values (process file, "Data and systems"); no e-mail address in a ticket file.
+- `Change log`: the orchestrator adds the last part, the duration of the run and whether it started a new agent or continued one; it is left out for steps without a role.
 - `Agent decisions`: one row per decision, numbered from 1; `Phase` is the ticket's phase when the row is written.

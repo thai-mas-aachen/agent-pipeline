@@ -101,6 +101,26 @@ test('the orchestrator creates the worktree before clarify and continues the cla
   assert.match(read(`${SKILL_DIR}/roles/planner.md`), /\*\*Clarify\*\* \(phase `idea`, in the ticket worktree\)/);
 });
 
+test('a role is continued up to the next gate, never across it or into another role', () => {
+  const skill = read(`${SKILL_DIR}/SKILL.md`);
+  const section = skill.split('## Continuing a role\n')[1].split('\n## ')[0];
+  const ends = Object.fromEntries([...section.matchAll(/^\| ([A-Z][a-z ]+) \| .+ → .+ \| (gate [12]) \|$/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(ends, {
+    Planner: 'gate 1', Critic: 'gate 1', 'Security reviewer': 'gate 1', Tester: 'gate 2', Implementer: 'gate 2', Reviewer: 'gate 2',
+  });
+  assert.match(section, /No agent is continued across a gate\./);
+  assert.match(section, /An agent never takes on another role, and roles never talk to each other directly/);
+  assert.match(section, /If the agent cannot be continued/);
+  assert.match(skill, /There is no second round\./);
+  assert.match(read(`${SKILL_DIR}/process.md`), /produces every piece of evidence anew/);
+  for (const { rel, text } of all) assert.doesNotMatch(text, /Every run is a new agent|new implementer run/, rel);
+});
+
+test('the Change log records the duration of each run', () => {
+  assert.match(read(`${SKILL_DIR}/templates/ticket.md`), /· <why> · <n> min, <new\/continued>/);
+  assert.match(read(`${SKILL_DIR}/SKILL.md`), /never an estimate/);
+});
+
 test('after the fix round the reviewer repeats the red run only for changed test files', () => {
   assert.match(read(`${SKILL_DIR}/roles/reviewer.md`),
     /Repeat the red run of step 2 only for test files the fix round added or changed/);
